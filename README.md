@@ -8,6 +8,10 @@ A Telegram bot that asks you **one staff-level interview question a day** (alter
 - **Local voice transcription** with faster-whisper (small, int8, CPU). Voice notes never leave your machine.
 - **SQLite state**, one file.
 
+## Privacy and Gemini's free tier
+
+If you use Gemini's unpaid API quota, do not submit personal, confidential, or sensitive information. Google says inputs and outputs may be read or processed by human reviewers. Practice with fictional or anonymized architectures, not real employer systems. Gemini API rate limits vary by model, usage tier, project, and account status, and are not guaranteed; check your active limits in [Google AI Studio](https://ai.google.dev/gemini-api/docs/rate-limits) rather than relying on a fixed free-tier allowance. See [Gemini API Additional Terms](https://ai.google.dev/gemini-api/terms).
+
 ## How a day works
 
 1. At the push time (default 08:00 America/Los_Angeles) the bot sends today's question. If the machine was off, it catches up on the next start.
