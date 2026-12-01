@@ -27,9 +27,15 @@ class App:
     def __init__(self, cfg: Config):
         self.cfg = cfg
         self.tz = ZoneInfo(cfg.timezone)
-        self.db = DB(cfg.db_path)
-        self.engine = Engine(
-            self.db, load_questions(), LLMClient(cfg.llm_base_url, cfg.llm_api_key, cfg.llm_model), cfg.followups
+        # Bootstrap must not create a database (or initialize a model client) before
+        # the owner ID is configured. Restart after setting ALLOWED_USER_ID.
+        self.db = DB(cfg.db_path) if cfg.allowed_user_id is not None else None
+        self.engine = (
+            Engine(
+                self.db, load_questions(), LLMClient(cfg.llm_base_url, cfg.llm_api_key, cfg.llm_model), cfg.followups
+            )
+            if self.db is not None
+            else None
         )
 
     def now(self) -> datetime:
@@ -39,12 +45,14 @@ class App:
         u = update.effective_user
         return bool(u and self.cfg.allowed_user_id and u.id == self.cfg.allowed_user_id)
 
-    async def guard(self, update: Update) -> bool:
+    async def guard(self, update: Update, *, bootstrap: bool = False) -> bool:
         if self.cfg.allowed_user_id is None:
-            uid = update.effective_user.id if update.effective_user else "unknown"
-            await update.message.reply_text(
-                f"Your Telegram user id is {uid}. Put it in .env as ALLOWED_USER_ID and restart the bot."
-            )
+            # Only /start may reveal the requesting user's ID during setup.
+            if bootstrap and update.message:
+                uid = update.effective_user.id if update.effective_user else "unknown"
+                await update.message.reply_text(
+                    f"Your Telegram user id is {uid}. Put it in .env as ALLOWED_USER_ID and restart the bot."
+                )
             return False
         if not self.authorised(update):
             return False  # silently ignore strangers
@@ -53,7 +61,7 @@ class App:
 
     # ---- handlers
     async def start(self, update: Update, ctx: ContextTypes.DEFAULT_TYPE):
-        if await self.guard(update):
+        if await self.guard(update, bootstrap=True):
             await update.message.reply_text("Ready. One staff-level question a day.\n\n" + HELP)
 
     async def question(self, update: Update, ctx):
@@ -145,6 +153,8 @@ class App:
 
     # ---- scheduler tick
     async def tick(self, ctx: ContextTypes.DEFAULT_TYPE):
+        if self.cfg.allowed_user_id is None or self.db is None or self.engine is None:
+            return
         chat_id = self.db.get("chat_id")
         if not chat_id:
             return  # user has not said /start yet
