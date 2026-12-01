@@ -36,7 +36,7 @@ Open Telegram, message **@BotFather**, send `/newbot`, pick a name and username.
 ### 2. Get an LLM key
 Google AI Studio: https://aistudio.google.com/apikey creates a free API key (no card). To use another provider see "Other LLM endpoints" below.
 
-### 3. Install
+### 3. Install (systemd fallback path; k3s users skip to step 6)
 Needs Python 3.10+ (Ubuntu: `sudo apt install -y python3-venv ffmpeg git`).
 
 ```bash
@@ -59,8 +59,45 @@ Message your bot `/start`. It replies with your numeric Telegram user id. Stop t
 
 The bot ignores everyone except `ALLOWED_USER_ID`.
 
-### 6. Run as a service
-Edit `User=` and the paths in `deploy/daily-interview-bot.service` if yours differ, then:
+### 6. Run on k3s (recommended)
+Runs as a single-replica Deployment in its own namespace `interview-bot`, with a local-path PVC (2Gi) for the SQLite DB and the Whisper model cache. Manifests are in `deploy/k3s/`. Steps 1 and 2 above (bot token, LLM key) still apply; steps 3 to 5 are replaced by this.
+
+```bash
+git clone https://github.com/apjarvis-agent/daily-interview-bot.git
+cd daily-interview-bot
+
+# 1. Build the image on the node and import it into k3s (needs docker or podman)
+deploy/k3s/build-and-import.sh
+
+# 2. Namespace, storage, settings
+kubectl apply -f deploy/k3s/namespace.yaml -f deploy/k3s/pvc.yaml -f deploy/k3s/configmap.yaml
+
+# 3. Secret: put TELEGRAM_BOT_TOKEN, LLM_API_KEY (and ALLOWED_USER_ID once known) in a .env file, then
+kubectl -n interview-bot create secret generic interview-bot-secrets --from-env-file=.env
+#    (see deploy/k3s/secret.example.yaml for the shape)
+
+# 4. Start
+kubectl apply -f deploy/k3s/deployment.yaml
+kubectl -n interview-bot logs deploy/interview-bot -f
+```
+
+First run: leave `ALLOWED_USER_ID` empty, message the bot `/start`, and it replies with your Telegram id. Then update the Secret and restart:
+```bash
+kubectl -n interview-bot create secret generic interview-bot-secrets --from-env-file=.env --dry-run=client -o yaml | kubectl apply -f -
+kubectl -n interview-bot rollout restart deploy/interview-bot
+```
+Verify: send `/stats` and get a reply. The first voice note downloads the Whisper model (about 460 MB) into the PVC once.
+
+Other settings (LLM endpoint and model, push and nag times, timezone) are in `deploy/k3s/configmap.yaml`; edit, `kubectl apply`, then `rollout restart`.
+
+Update after code changes: `git pull && deploy/k3s/build-and-import.sh && kubectl -n interview-bot rollout restart deploy/interview-bot`.
+
+Backup the DB: `kubectl -n interview-bot exec deploy/interview-bot -- python -c "import sqlite3;s=sqlite3.connect('/data/bot.db');d=sqlite3.connect('/data/backup.db');s.backup(d)"`, then `kubectl -n interview-bot cp <pod>:/data/backup.db ./bot-backup.db`.
+
+The bot makes only outbound calls (Telegram, LLM endpoint, Hugging Face for the one-time model download). No Service or Ingress is needed. If you use a default-deny NetworkPolicy, allow egress for it.
+
+### 6b. Fallback: run with systemd (no k3s)
+Do steps 3 to 5 above (venv, `.env`, first run), then edit `User=` and the paths in `deploy/daily-interview-bot.service` if yours differ:
 ```bash
 sudo cp deploy/daily-interview-bot.service /etc/systemd/system/
 sudo systemctl daemon-reload
@@ -68,7 +105,7 @@ sudo systemctl enable --now daily-interview-bot
 systemctl status daily-interview-bot
 journalctl -u daily-interview-bot -f
 ```
-Verify: restart it (`sudo systemctl restart daily-interview-bot`), send `/stats` and get a reply.
+Verify: restart it (`sudo systemctl restart daily-interview-bot`), send `/stats` and get a reply. Do not run this and the k3s deployment at the same time: two pollers on one bot token fight each other.
 
 ## Other LLM endpoints
 Set these in `.env`; nothing else changes.

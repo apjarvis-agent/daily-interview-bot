@@ -1,0 +1,52 @@
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: interview-bot
+  namespace: interview-bot
+spec:
+  replicas: 1
+  strategy:
+    type: Recreate        # SQLite + Telegram long polling: never two pods at once
+  selector:
+    matchLabels:
+      app: interview-bot
+  template:
+    metadata:
+      labels:
+        app: interview-bot
+    spec:
+      securityContext:
+        runAsUser: 10001
+        runAsGroup: 10001
+        fsGroup: 10001
+      containers:
+        - name: bot
+          image: daily-interview-bot:latest
+          imagePullPolicy: IfNotPresent   # image is built locally and imported into k3s
+          envFrom:
+            - configMapRef:
+                name: interview-bot-config
+            - secretRef:
+                name: interview-bot-secrets
+          env:
+            - name: DB_PATH
+              value: /data/bot.db
+            - name: HF_HOME
+              value: /data/hf
+          volumeMounts:
+            - name: data
+              mountPath: /data
+          resources:
+            requests:
+              cpu: 100m
+              memory: 512Mi
+            limits:
+              memory: 2Gi      # Whisper "small" int8 needs ~1GB while transcribing
+          securityContext:
+            allowPrivilegeEscalation: false
+            capabilities:
+              drop: ["ALL"]
+      volumes:
+        - name: data
+          persistentVolumeClaim:
+            claimName: interview-bot-data

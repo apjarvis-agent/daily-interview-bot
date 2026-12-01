@@ -1,0 +1,16 @@
+# Non-secret settings. Secrets (bot token, LLM key, your Telegram id) live in the Secret.
+apiVersion: v1
+kind: ConfigMap
+metadata:
+  name: interview-bot-config
+  namespace: interview-bot
+data:
+  LLM_BASE_URL: "https://generativelanguage.googleapis.com/v1beta/openai"
+  LLM_MODEL: "gemini-2.5-flash"
+  WHISPER_MODEL: "small"
+  WHISPER_COMPUTE_TYPE: "int8"
+  WHISPER_DEVICE: "cpu"
+  TIMEZONE: "America/Los_Angeles"
+  DEFAULT_PUSH_TIME: "08:00"
+  DEFAULT_NAG_TIME: "21:00"
+  FOLLOWUPS: "3"

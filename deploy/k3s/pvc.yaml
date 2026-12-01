@@ -1,0 +1,13 @@
+# k3s ships the local-path provisioner, so this lands on the node's disk
+# (/var/lib/rancher/k3s/storage/...). Holds the SQLite DB and the Whisper model cache.
+apiVersion: v1
+kind: PersistentVolumeClaim
+metadata:
+  name: interview-bot-data
+  namespace: interview-bot
+spec:
+  accessModes: ["ReadWriteOnce"]
+  storageClassName: local-path
+  resources:
+    requests:
+      storage: 2Gi
