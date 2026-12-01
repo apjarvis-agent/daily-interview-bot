@@ -1,0 +1,212 @@
+[
+ {
+  "id": "sd-url-shortener",
+  "kind": "sd",
+  "topic": "urls / hashing",
+  "text": "Design a URL shortener that serves 100M new links a day and 10B redirects a day. Walk me through the API, ID generation, storage and the redirect path.",
+  "notes": "Key-gen options (counter + base62, pre-allocated ranges, hash+collision); read-heavy so cache + CDN; 301 vs 302 and analytics tradeoff; sharding by key; custom aliases; expiry; abuse/malware; hot keys."
+ },
+ {
+  "id": "sd-rate-limiter",
+  "kind": "sd",
+  "topic": "rate limiting",
+  "text": "Design a distributed rate limiter for a public API gateway used by thousands of tenants with different limits.",
+  "notes": "Algorithms: token bucket, sliding window log/counter; where it lives (edge/gateway/sidecar); Redis atomic Lua scripts; local approximation with sync; fail-open vs fail-closed; clock skew; multi-region; burst vs sustained; per-tenant config propagation."
+ },
+ {
+  "id": "sd-news-feed",
+  "kind": "sd",
+  "topic": "feed / fanout",
+  "text": "Design the home feed for a social network with 500M daily users. Cover how posts reach followers and how ranking fits in.",
+  "notes": "Fanout-on-write vs read vs hybrid for celebrities; feed cache per user; ranking service and candidate generation; pagination with cursors; backfill on follow; deletes/edits; hot-key celebrity posts; staleness SLA."
+ },
+ {
+  "id": "sd-chat",
+  "kind": "sd",
+  "topic": "messaging / realtime",
+  "text": "Design a chat system (1:1 and groups up to 100k) with delivery and read receipts, supporting mobile clients that go offline.",
+  "notes": "WebSocket gateways + connection registry; message ID ordering per conversation; at-least-once with client dedupe; offline queue + push; group fanout cost, large-group special path; storage (wide-column by conversation); presence; E2E encryption tradeoffs; multi-device sync."
+ },
+ {
+  "id": "sd-notification",
+  "kind": "sd",
+  "topic": "queues / delivery",
+  "text": "Design a notification platform that sends push, email and SMS for many internal product teams, including user preferences and rate caps.",
+  "notes": "Ingestion API, templating, priority queues per channel, preference/consent service, dedupe/idempotency keys, provider failover and retry with backoff, DLQ, per-user throttling and quiet hours, scheduling, tracking delivery status, backpressure."
+ },
+ {
+  "id": "sd-kv-store",
+  "kind": "sd",
+  "topic": "storage / consistency",
+  "text": "Design a distributed key-value store with tunable consistency that stays available when a node or an availability zone fails.",
+  "notes": "Consistent hashing + vnodes; replication factor, quorum R/W; hinted handoff, read repair, anti-entropy (Merkle trees); vector clocks vs LWW; LSM-tree storage; gossip membership; compaction; CAP/PACELC framing; rebalancing."
+ },
+ {
+  "id": "sd-video",
+  "kind": "sd",
+  "topic": "media / CDN",
+  "text": "Design a video streaming service like YouTube for upload, transcoding and global playback.",
+  "notes": "Chunked resumable upload, object storage, transcoding DAG to multiple bitrates, adaptive streaming HLS/DASH, CDN tiers and cache warming for popular titles, metadata DB, view counts via stream aggregation, cost control, takedown."
+ },
+ {
+  "id": "sd-search-typeahead",
+  "kind": "sd",
+  "topic": "search",
+  "text": "Design search autocomplete for a large e-commerce site with 50k queries per second at peak.",
+  "notes": "Trie vs prefix index; offline aggregation of query logs, ranking by popularity + personalization + recency; serving from memory per shard; latency budget under 100ms; cache at edge; freshness of trending; filtering offensive; client-side debounce."
+ },
+ {
+  "id": "sd-ride-hailing",
+  "kind": "sd",
+  "topic": "geo / matching",
+  "text": "Design the matching and location backend of a ride-hailing app, supporting millions of drivers sending location every few seconds.",
+  "notes": "Geospatial index (geohash/S2/H3), write-heavy location ingestion, in-memory sharded by cell, matching/dispatch with timeouts, surge pricing signals, trip state machine, consistency of driver assignment (no double-booking), ETA service, failure of dispatcher mid-match."
+ },
+ {
+  "id": "sd-payments",
+  "kind": "sd",
+  "topic": "consistency / money",
+  "text": "Design a payment processing service that integrates with external card processors, where charging a customer twice is unacceptable.",
+  "notes": "Idempotency keys end-to-end, state machine for payment, double-entry ledger, outbox pattern, reconciliation with processor reports, timeouts with unknown outcome, retries, webhooks with signature verification, PCI scope reduction via tokenization, auditability."
+ },
+ {
+  "id": "sd-metrics",
+  "kind": "sd",
+  "topic": "observability / time series",
+  "text": "Design a metrics and monitoring platform that ingests 50M data points per second and supports alerting and dashboards.",
+  "notes": "Agent -> kafka -> ingest path, time-series DB layout (columnar, compressed, downsampling/rollups), cardinality explosion control, query engine with caching, alert evaluation at scale and its reliability (who monitors the monitor), multi-tenant isolation, retention tiers."
+ },
+ {
+  "id": "sd-gdocs",
+  "kind": "sd",
+  "topic": "collaboration",
+  "text": "Design real-time collaborative document editing for up to 100 concurrent editors per document.",
+  "notes": "OT vs CRDT tradeoffs, central sequencer per doc, WebSocket sessions with doc-affinity routing, op log + snapshots, offline edits and merge, cursor presence, permissions, version history, scaling many docs vs hot docs, undo semantics."
+ },
+ {
+  "id": "sd-web-crawler",
+  "kind": "sd",
+  "topic": "crawling / pipelines",
+  "text": "Design a web crawler that fetches a billion pages a week and keeps content reasonably fresh.",
+  "notes": "URL frontier with priority and per-host politeness queues, robots.txt, dedupe by URL normalisation and content fingerprints (simhash), DNS caching, distributed workers, recrawl scheduling by change rate, spider traps, storage of raw + parsed, failure handling."
+ },
+ {
+  "id": "sd-ticketing",
+  "kind": "sd",
+  "topic": "contention / inventory",
+  "text": "Design a ticketing system for a hugely popular concert where 1M users hit the sale at once for 50k seats.",
+  "notes": "Virtual waiting room/queue, seat hold with TTL (Redis/DB lock), avoiding oversell via atomic reserve, payment timeout release, read path served from cache with eventual seat map, bot mitigation, fairness, graceful degradation, idempotent checkout."
+ },
+ {
+  "id": "sd-ml-feature",
+  "kind": "sd",
+  "topic": "ml infra",
+  "text": "Design the serving and feature-store architecture for a ranking model that must respond in under 50ms with fresh user features.",
+  "notes": "Offline/online feature store split, training-serving skew, streaming feature updates, low-latency lookup with caching, model versioning and shadow/canary, fallbacks when features missing, embedding retrieval + ranker cascade, monitoring drift, cost/latency tradeoffs."
+ },
+ {
+  "id": "dsa-hashmap-internals",
+  "kind": "dsa",
+  "topic": "hash tables",
+  "text": "Explain how a hash map works internally, how it handles collisions and resizing, and what can make its O(1) promise break in production.",
+  "notes": "Hash function quality, chaining vs open addressing, load factor and amortised rehash cost, incremental resize to avoid latency spike, adversarial/hash-flooding inputs, treeified buckets, cache locality, iteration order, concurrency (striping vs lock-free)."
+ },
+ {
+  "id": "dsa-two-pointers",
+  "kind": "dsa",
+  "topic": "two pointers / sliding window",
+  "text": "You are given a very long stream of events and need the longest window where no element repeats. Describe the algorithm, why it is linear, and how it changes if memory is bounded.",
+  "notes": "Sliding window with last-seen index map; each pointer moves at most n times; invariants; bounded memory -> approximate (bloom/ cuckoo) or chunking and tradeoffs; unicode/large alphabets; streaming vs offline."
+ },
+ {
+  "id": "dsa-heaps-topk",
+  "kind": "dsa",
+  "topic": "heaps / top-k",
+  "text": "Find the top 100 most frequent items in a stream of 10 billion items that does not fit in memory. Discuss exact and approximate approaches.",
+  "notes": "Exact: external sort/partitioned counting by hash then merge heaps; approximate: Count-Min Sketch + heap, Misra-Gries/Space-Saving with error bounds; heap of size k O(n log k); distributed merge; skew."
+ },
+ {
+  "id": "dsa-graph-traversal",
+  "kind": "dsa",
+  "topic": "graphs",
+  "text": "A company has 50 million users in a friendship graph. How would you compute shortest connection distance between two users, and what changes at that scale?",
+  "notes": "BFS and its frontier explosion; bidirectional BFS reduces branching; degree distribution/supernodes; graph partitioning and cross-shard hops; precomputation (landmarks, 2-hop labels), caching; approximate answers; memory layout (CSR)."
+ },
+ {
+  "id": "dsa-topo-dag",
+  "kind": "dsa",
+  "topic": "topological sort / dependency graphs",
+  "text": "Design the algorithm for a build system that executes tasks with dependencies in parallel. How do you detect cycles and maximise parallelism?",
+  "notes": "Kahn's algorithm vs DFS colouring; cycle detection and reporting the cycle; ready-queue with worker pool; critical path analysis; incremental rebuilds via content hashing; failure propagation; complexity O(V+E)."
+ },
+ {
+  "id": "dsa-union-find",
+  "kind": "dsa",
+  "topic": "union-find",
+  "text": "When would you choose union-find over BFS for connectivity, and what makes it so fast in practice? Walk me through a use case with edges arriving online.",
+  "notes": "Path compression + union by rank, inverse Ackermann; online incremental connectivity vs deletions (not supported; offline reverse or dynamic connectivity); Kruskal MST; components count; memory; persistence/rollback variant."
+ },
+ {
+  "id": "dsa-dp-thinking",
+  "kind": "dsa",
+  "topic": "dynamic programming",
+  "text": "Take edit distance between two strings. How do you recognise it as DP, define the state and transitions, and bring space down? What if strings are 10^6 long?",
+  "notes": "Subproblem on prefixes, three transitions, O(nm) time; rolling rows O(min(n,m)) space; recovering the alignment with Hirschberg; bounded edit distance O(nk) banded; bit-parallel (Myers); practical approximations."
+ },
+ {
+  "id": "dsa-binary-search-answer",
+  "kind": "dsa",
+  "topic": "binary search",
+  "text": "Explain 'binary search on the answer' using a problem such as minimising the maximum load when splitting jobs among k workers. How do you prove it is valid?",
+  "notes": "Monotonic feasibility predicate; search over answer space bounds; greedy feasibility check O(n); total O(n log range); off-by-one and termination invariants; floating point variants; when monotonicity fails."
+ },
+ {
+  "id": "dsa-trie-ds",
+  "kind": "dsa",
+  "topic": "tries / string indexing",
+  "text": "Compare a trie, a hash set and a sorted array with binary search for prefix queries over 100M strings. When does each win?",
+  "notes": "Trie O(L) prefix with memory overhead; compressed/radix tries, double-array, FSTs; sorted array + binary search gives prefix range with good locality and low memory; hash set no prefix support; update patterns; cache behaviour; persistence."
+ },
+ {
+  "id": "dsa-lru-lfu",
+  "kind": "dsa",
+  "topic": "caching / design",
+  "text": "Explain how you would build an O(1) LRU cache, then discuss LFU, and how you would make either concurrent and scan-resistant.",
+  "notes": "Hash map + doubly linked list; LFU with frequency buckets O(1); concurrency: sharding, lock striping, approximated LRU (CLOCK), buffering reads (Caffeine); scan resistance via 2Q/ARC/TinyLFU admission; memory overhead; TTL."
+ },
+ {
+  "id": "dsa-intervals",
+  "kind": "dsa",
+  "topic": "intervals / sweep line",
+  "text": "Given millions of meeting intervals across many rooms, how do you compute the minimum number of rooms and answer 'is room X free at time T' quickly?",
+  "notes": "Sort + min-heap or sweep line with +1/-1 events; O(n log n); interval tree / balanced BST for stabbing queries; merge intervals; streaming insertions (ordered map); coordinate compression; boundary conventions."
+ },
+ {
+  "id": "dsa-bloom-prob",
+  "kind": "dsa",
+  "topic": "probabilistic structures",
+  "text": "What is a Bloom filter, what guarantees does it give, and how would you size it? Give a real system where it pays off and where it does not.",
+  "notes": "No false negatives, tunable false-positive rate; m and k formulas (m = -n ln p / (ln2)^2); no deletions -> counting/cuckoo filters; LSM read-path to skip SSTables, crawler dedupe; hash independence; saturation as data grows; memory vs exact set."
+ },
+ {
+  "id": "dsa-sorting-external",
+  "kind": "dsa",
+  "topic": "sorting / external memory",
+  "text": "You must sort a 1 TB file with 16 GB of RAM. Describe the full algorithm, the I/O cost and how you would parallelise it.",
+  "notes": "External merge sort: run formation, k-way merge with heap, passes = log_k(runs); buffer sizing, sequential I/O; replacement selection for longer runs; parallel partition by sampling splitters; compression; compare with distribution sort."
+ },
+ {
+  "id": "dsa-consistent-hash",
+  "kind": "dsa",
+  "topic": "hashing / distribution",
+  "text": "Explain consistent hashing, why plain modulo hashing fails when nodes change, and how you fix load imbalance and hot keys.",
+  "notes": "Ring with virtual nodes, movement of ~1/N keys on membership change; weighted vnodes; rendezvous hashing and jump hash alternatives; bounded-load variants; hot key replication; replication placement; membership propagation."
+ },
+ {
+  "id": "dsa-segment-fenwick",
+  "kind": "dsa",
+  "topic": "range queries",
+  "text": "You have an array receiving point updates and range-sum or range-min queries at high rate. What are your options and trade-offs?",
+  "notes": "Prefix sums (static only); Fenwick tree O(log n) for sums; segment tree for min/max, lazy propagation for range updates; sqrt decomposition; offline processing; cache behaviour and memory; concurrency approach; when a database index is better."
+ }
+]
